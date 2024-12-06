@@ -1,6 +1,6 @@
 /******************************************************************************
  *
- *  Copyright 2022-2023 NXP
+ *  Copyright 2022-2024 NXP
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -26,6 +26,9 @@
 #include "phNxpNciHal_Adaptation.h"
 #include "phNxpNciHal_ext.h"
 
+#define CHK_STATUS(x) \
+  ((x) == NFCSTATUS_SUCCESS) ? (NfcStatus::OK) : (NfcStatus::FAILED)
+
 namespace aidl {
 namespace android {
 namespace hardware {
@@ -33,13 +36,16 @@ namespace nfc {
 
 std::shared_ptr<INfcClientCallback> Nfc::mCallback = nullptr;
 AIBinder_DeathRecipient* clientDeathRecipient = nullptr;
+std::mutex syncNfcOpenClose;
 
 void OnDeath(void* cookie) {
   if (Nfc::mCallback != nullptr &&
       !AIBinder_isAlive(Nfc::mCallback->asBinder().get())) {
+    std::lock_guard<std::mutex> lk(syncNfcOpenClose);
     LOG(INFO) << __func__ << " Nfc service has died";
     Nfc* nfc = static_cast<Nfc*>(cookie);
     nfc->close(NfcCloseType::DISABLE);
+    LOG(INFO) << __func__ << " death NTF completed";
   }
 }
 
@@ -51,6 +57,7 @@ void OnDeath(void* cookie) {
     return ndk::ScopedAStatus::fromServiceSpecificError(
         static_cast<int32_t>(NfcStatus::FAILED));
   }
+  std::lock_guard<std::mutex> lk(syncNfcOpenClose);
   Nfc::mCallback = clientCallback;
 
   clientDeathRecipient = AIBinder_DeathRecipient_new(OnDeath);
@@ -83,7 +90,6 @@ void OnDeath(void* cookie) {
   } else {
     ret = phNxpNciHal_close(false);
   }
-  Nfc::mCallback = nullptr;
   AIBinder_DeathRecipient_delete(clientDeathRecipient);
   clientDeathRecipient = nullptr;
   return ret == NFCSTATUS_SUCCESS
@@ -169,6 +175,13 @@ void OnDeath(void* cookie) {
 
 ::ndk::ScopedAStatus Nfc::isVerboseLoggingEnabled(bool* _aidl_return) {
   *_aidl_return = phNxpNciHal_getVerboseLogging();
+  return ndk::ScopedAStatus::ok();
+}
+
+::ndk::ScopedAStatus Nfc::controlGranted(NfcStatus* _aidl_return) {
+  LOG(INFO) << "controlGranted";
+  int status = phNxpNciHal_control_granted();
+  *_aidl_return = CHK_STATUS(status);
   return ndk::ScopedAStatus::ok();
 }
 

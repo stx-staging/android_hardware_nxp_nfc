@@ -1,5 +1,5 @@
 /*
- * Copyright 2019-2023 NXP
+ * Copyright 2019-2024 NXP
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -192,7 +192,6 @@ std::set<string> gNciConfigs = {"NXP_SE_COLD_TEMP_ERROR_DELAY",
                                 "NXP_DISCONNECT_TAG_IN_SCRN_OFF",
                                 "NXP_CE_PRIORITY_ENABLED",
                                 "NXP_RDR_REQ_GUARD_TIME",
-                                "OFF_HOST_SIM2_PIPE_ID",
                                 "NXP_ENABLE_DISABLE_LOGS",
                                 "NXP_RDR_DISABLE_ENABLE_LPCD",
                                 "NXP_SUPPORT_NON_STD_CARD",
@@ -207,9 +206,7 @@ std::set<string> gNciConfigs = {"NXP_SE_COLD_TEMP_ERROR_DELAY",
                                 "NXP_NFCC_RECOVERY_SUPPORT",
                                 "NXP_AGC_DEBUG_ENABLE",
                                 "NXP_EXTENDED_FIELD_DETECT_MODE",
-                                "NXP_SE_SMB_TERMINAL_TYPE",
-                                "OFF_HOST_ESIM_PIPE_ID",
-                                "OFF_HOST_ESIM2_PIPE_ID"};
+                                "NXP_SE_SMB_TERMINAL_TYPE"};
 
 /****************************************************************
  * Local Functions
@@ -339,14 +336,6 @@ bool phNxpNciHal_setSystemProperty(string key, string value) {
   } else if (strcmp(key.c_str(), "nfc.cmd_timeout") == 0) {
     NXPLOG_NCIHAL_E("%s : nci_timeout, sem post", __func__);
     sem_post(&(nxpncihal_ctrl.syncSpiNfc));
-  } else if (strcmp(key.c_str(), "nfc.ulpdet") == 0) {
-    NXPLOG_NCIHAL_E("%s : set ulpdet", __func__);
-    if (!phNxpNciHal_isULPDetSupported()) return false;
-    bool flag = false;
-    if (strcmp(value.c_str(), "1") == 0) {
-      flag = true;
-    }
-    phNxpNciHal_setULPDetFlag(flag);
   }
   gsystemProperty[key] = std::move(value);
   return stat;
